@@ -118,7 +118,7 @@ This is the standard process for adding a new month of data. Raw CSV files are d
 
 Both files land in `~/Downloads/`. Raw files are deleted by the user after ingest — do not save them.
 
-### What to do each month (run inline Python — no saved script needed)
+### What to do each month (use `ingest/ff_ingest.py` — see "Reusable script" below)
 
 1. **Check what month is being added** — confirm the ads CSV contains rows for the target month only.
 2. **Sum `Ordered Product Sales`** from the total sales CSV → this becomes `Shipped Revenue` in `time_series`.
@@ -159,6 +159,14 @@ month ever resurfaces, recompute that month with the formula above and overwrite
 > NTB columns are populated across SP *and* SB (Aug branded ntb_sales alone exceeds the entire
 > SB-only NTB sales for the month), so it cannot be rebuilt from the search-term CSV.
 
+**Reusable script (saved 2026-11-02):** `ingest/ff_ingest.py` — edit `MONTH`/`ADS`/`SALES` at the top
+(filenames drift; just list `~/Downloads`), run `python3 ingest/ff_ingest.py` for a dry-run report, then
+`--write` (backs up to `dashboard-data.js.pre-<mon>-ingest.bak`; the suffix is derived from `MONTH` automatically since 2026-12-01). It splices only the
+ingest arrays + `ntb_data`, leaving cron-owned `bsr_data`/`sov_data`/`price_data` untouched, re-rolls only the
+boundary + new weeks, and prints the checks: raw spend == daily spend, lifetime drift unchanged
+(+$33.75 / −$244.96), pre-boundary weekly rows unchanged, and SKUs missing from the mapping xlsx.
+Needs openpyxl, so don't run it with `python3 -I`.
+
 ### Key ingest logic (same as build_dashboard_data.py)
 
 - Parse dates from Amazon format: `"May 31, 2026"` → `"2026-05-31"`
@@ -175,7 +183,7 @@ month ever resurfaces, recompute that month with the formula above and overwrite
 
 ### Data already ingested (historical)
 
-Data covers **Jan 2025 through 2026-09**. Historical raw CSVs no longer exist — always use
+Data covers **Jan 2025 through 2026-11**. Historical raw CSVs no longer exist — always use
 incremental ingest, never a full rebuild. This table goes stale fast; trust the live
 `time_series` array's last `Month_Period` over anything written here.
 
@@ -183,7 +191,7 @@ incremental ingest, never a full rebuild. This table goes stale fast; trust the 
 |----------------|-------|
 | Jan 2025 | Monthly granularity |
 | Feb–Dec 2025 | Daily granularity, no Shipped Revenue |
-| Jan–Sep 2026 | Daily granularity; Shipped Revenue populated |
+| Jan–Nov 2026 | Daily granularity; Shipped Revenue populated (Nov 2026 ingested 2026-12-01: spend $23,955, ad sales $40,105, ROAS 1.67x, revenue $120,675, NTB 80.1%) |
 
 ## Product Mapping
 
