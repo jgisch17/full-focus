@@ -199,6 +199,24 @@ incremental ingest, never a full rebuild. This table goes stale fast; trust the 
 
 To add new products: add rows to the Excel file (columns: SKU, ASIN, Product Name, Product Group).
 
+**Adding a brand-new Product Group** (done for `Minimalist Planner` on 2026-12-01) takes three steps, because
+past months were already ingested under the fallback group:
+1. Add the SKU rows to the xlsx (the ingest script picks them up from the next month on).
+2. Add a checkbox for the new group to all **4** group filter dropdowns in `index.html` (perf / campaign / sku /
+   term; copy the `Linen Coil Planner` option block), and add the ASINs to `ASIN_NAMES` (SOV tab).
+3. Relabel already-ingested rows: SKU-keyed arrays (`sku_data`, `asin_performance`, `search_term_data`,
+   `daily_asin_series`, `weekly_asin_series`) by SKU; `campaign_data` by campaign name; and move the matching
+   amounts from the old group to the new one in the lifetime `strategy_by_group` / `campaign_by_group` /
+   `match_by_group` (lifetime totals must stay identical). Reference script (one-off, already applied, do not
+   re-run as-is): `ingest/add_group_minimalist_20261201.py`.
+
+Current `Minimalist Planner` SKUs: `9798991610698` (B0HBYJG677, Coil) and `9798993658711` (B0HBYQ2HL9, Sewn),
+first spend Oct 2026. Their Oct 2026 Manual SP match-type split (Exact vs Phrase, $39 spend) was estimated
+from Nov's 17/83 ratio because the Oct raw CSV was gone; everything else was exact.
+Leather SKU `9781734836486` (ASIN 1734836482, Saddle) was mapped to the existing `Leather Planner` group on
+2026-12-01 and its May–Nov 2026 history moved out of `SB Campaigns` exactly (one-off script:
+`ingest/map_leather_saddle_20261201.py`). All advertised SKUs are mapped as of Nov 2026.
+
 ## Ad Strategy Classification
 
 The script classifies campaigns into these strategies automatically from the campaign name:
@@ -226,7 +244,7 @@ The script classifies campaigns into these strategies automatically from the cam
 | `asin_performance` | Monthly per-SKU with CAC |
 | `time_series` | Monthly ad totals (ROAS, CAC, CTR) |
 | `ntb_data` | Monthly % of sales new to brand — merged onto `time_series` as `NTB %` at load |
-| `incrementality_data` | Monthly NTB %, CAC, ROAS split Branded vs Non-Branded — powers the Incrementality Trends tab |
+| `incrementality_data` | Unused since 2026-12-01 (tab removed); frozen at 2026-09 |
 | `daily_series` / `weekly_series` | Daily/weekly ad totals |
 | `daily_asin_series` / `weekly_asin_series` | Daily/weekly per-SKU |
 | `ad_type_monthly` | SP / SB / SD breakdown by month |
@@ -235,48 +253,12 @@ The script classifies campaigns into these strategies automatically from the cam
 | `strategy_by_group` / `match_by_group` | Lifetime cross-tabs |
 | `dow_summary` | Day-of-week performance averages |
 
-## Incrementality Trends Tab
+## Incrementality Trends Tab (removed 2026-12-01)
 
-The **🚀 Incrementality Trends** tab (`index.html` → `<div id="incrementality">`, rendered by
-`renderIncrementalityTab()`) shows NTB %, CAC and ROAS by month, split Branded vs Non-Branded.
-It reads `incrementality_data` in `dashboard-data.js` and **ignores the sidebar date filter** —
-it always shows its own full range, because the sidebar defaults to a single month.
-
-**This array does NOT update from the normal monthly ingest.** It was built from a separate
-campaign-level export (columns: `report_month, campaign_id_string, campaign, spend, sales,
-ntb_sales, ntb_sales_pct, roas, cpc, cac, clicks, ntb_purchases, total_purchases`). Current
-coverage: **2025-12 through 2026-09** (all complete). To add a month, re-run
-the same aggregation over a fresh export and append two rows (one per targeting group).
-
-**Export format drifts.** The 2026-10-01 export was wide — `campaign, campaign_id_string,
-ad_product_type, ntb_sales_<mon>, total_sales_<mon>, ntb_sales_pct_<mon>` for two months
-(prior + current) — and carries ONLY `ntb_sales` / `total_sales`. Build each row as:
-`sales`/`ntb_sales` from the export; `spend`/`clicks`/`total_purchases`/`campaigns` from
-`campaign_data` for that month (same Branded/NB classifier). This reproduces prior rows exactly.
-When the export repeats the prior month, **restate that month** with the newer figures
-(attribution matures; Aug moved ~1%). It omits most Sponsored Display campaigns (~$200 sales/mo).
-
-### Metric definitions (re-aggregated from raw counts, never averaged)
-
-| Metric | Formula |
-|--------|---------|
-| NTB %  | `sum(ntb_sales) / sum(sales) * 100` |
-| CAC    | `sum(spend) / sum(ntb_purchases)` |
-| ROAS   | `sum(sales) / sum(spend)` |
-
-### Branded vs Non-Branded split (from campaign name, in this order)
-
-1. `NON-BRANDED` / `NON-BRAND` in the name, or `NB` as a delimited token → **Non-Branded**
-2. `BRANDED` in the name, or `BR` as a delimited token → **Branded**
-3. `DEFENSIVE` → **Branded**
-4. `AUTO` or `SP-A` → **Non-Branded** (all auto campaigns count as non-branded)
-5. `OFFENSIVE` / `COMPETITOR` / `CATEGORY` → **Non-Branded**
-6. Anything left over → **Branded** — this only catches the three unlabeled Sponsored Display
-   remarketing/awareness campaigns (~2% of spend), which retarget people already exposed to
-   the brand. Revisit this fallback if new unlabeled campaigns appear.
-
-Rows carry a `"partial"` flag for in-progress months; the tab marks those with `*` in the table,
-dashes the trailing chart segment, and notes it in the footnote.
+The 🚀 Incrementality Trends tab was removed from `index.html` at the user's request on 2026-12-01
+(backup: `index.html.pre-minimalist.bak`). `incrementality_data` is still in `dashboard-data.js`
+(frozen at 2026-09) but nothing reads it. Do **not** ask for the campaign-level NTB export during
+monthly ingest any more.
 
 ## Pushing Files Live to GitHub
 
