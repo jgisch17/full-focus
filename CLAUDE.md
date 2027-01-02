@@ -183,7 +183,7 @@ Needs openpyxl, so don't run it with `python3 -I`.
 
 ### Data already ingested (historical)
 
-Data covers **Jan 2025 through 2026-11**. Historical raw CSVs no longer exist — always use
+Data covers **Jan 2025 through 2026-12**. Historical raw CSVs no longer exist — always use
 incremental ingest, never a full rebuild. This table goes stale fast; trust the live
 `time_series` array's last `Month_Period` over anything written here.
 
@@ -191,7 +191,7 @@ incremental ingest, never a full rebuild. This table goes stale fast; trust the 
 |----------------|-------|
 | Jan 2025 | Monthly granularity |
 | Feb–Dec 2025 | Daily granularity, no Shipped Revenue |
-| Jan–Nov 2026 | Daily granularity; Shipped Revenue populated (Nov 2026 ingested 2026-12-01: spend $23,955, ad sales $40,105, ROAS 1.67x, revenue $120,675, NTB 80.1%) |
+| Jan–Dec 2026 | Daily granularity; Shipped Revenue populated (Dec 2026 ingested 2027-01-02: spend $32,503, ad sales $69,963, ROAS 2.15x, revenue $212,080, NTB 80.5%) |
 
 ## Product Mapping
 
